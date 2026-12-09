@@ -255,9 +255,9 @@ void unpin_blobs(std::vector<void*>& v) {
 }
 
 // STRATA_RSS_TRACE=1: the process's mapped file pages (the arena) at a startup step - who reads the arena back
-// logprobs=K (0..20) on a request: before each token line, a line "<head> <logprob> [id:logprob ...]" with the token's
+// logprobs=K (0..20) on a request: before each token line, a line "<head> <id> <logprob> [id:logprob ...]" with the token's
 // log-probability and the K most likely tokens', from row `row` of the last window's head logits - the distribution the
-// token was taken from, before temperature, penalties and sampling.  "<head> nan" when the row cannot be read.  One
+// token was taken from, before temperature, penalties and sampling.  "<head> <id> nan" when the row cannot be read.  One
 // vocabulary row is copied to the host per token, and only for a request that asked.
 void print_logprobs(const char* head, const strata::core::Verifier& v, int row, int32_t id, int k) {
     if (k < 0) return;
@@ -265,24 +265,24 @@ void print_logprobs(const char* head, const strata::core::Verifier& v, int row, 
     static std::vector<int32_t> lord;
     const int64_t n = v.vocab();
     if (n <= 0 || id < 0 || id >= n) {
-        std::printf("%s nan\n", head);
+        std::printf("%s %d nan\n", head, (int) id);
         return;
     }
     lrow.resize((size_t) n);
     if (!v.copy_logits(row, lrow.data())) {
-        std::printf("%s nan\n", head);
+        std::printf("%s %d nan\n", head, (int) id);
         return;
     }
     float mx = -INFINITY;
     for (const float x : lrow) mx = std::max(mx, x);
     if (!std::isfinite(mx)) {
-        std::printf("%s nan\n", head);
+        std::printf("%s %d nan\n", head, (int) id);
         return;
     }
     double se = 0.0;
     for (const float x : lrow) se += std::exp((double) x - mx);
     const double lse = (double) mx + std::log(se);
-    std::printf("%s %.6f", head, (double) lrow[(size_t) id] - lse);
+    std::printf("%s %d %.6f", head, (int) id, (double) lrow[(size_t) id] - lse);
     if (k > 0) {
         const int kk = (int) std::min<int64_t>(k, n);
         lord.resize((size_t) n);
@@ -15712,7 +15712,7 @@ int main(int argc, char** argv) {
                     const bool nf = nonfinite_hit(V1(A), "decode");   // #879: none of its tokens goes out
                     bool eos = false;
                     for (int i = 0; !nf && i <= a && produced_n < max_new && !eos; ++i) {
-                        if (req_logprobs >= 0) std::printf("LP nan\n");   // pipelined windows: not read (see print_logprobs)
+                        if (req_logprobs >= 0) std::printf("LP %d nan\n", (int) outp[(size_t) i]);   // pipelined windows: not read (see print_logprobs)
                         std::printf("T %d\n", (int) outp[(size_t) i]);
                         strata::core::progress_beat();
                         ++produced_n;
