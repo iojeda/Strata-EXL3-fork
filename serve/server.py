@@ -1885,7 +1885,7 @@ class StrataEngine:
                         raise EngineDied(f"the engine stopped unexpectedly (exit code {self.exit_code()})")
                     if line.startswith("BLP "):
                         if on_lp is not None:
-                            on_lp("LP " + line.split(" ", 2)[2] if line.count(" ") >= 2 else "LP nan")
+                            on_lp("LP " + line.split(" ", 2)[2])   # "BLP <slot> <id> ..." -> "LP <id> ..."
                         continue
                     if line.startswith("BT "):
                         t = int(line.split()[2])
@@ -5030,7 +5030,7 @@ def top_logprobs(req: dict):
 
 
 def lp_sink(sampling):
-    """Where an engine generator puts the request's logprobs lines ("LP <logprob> [id:logprob ...]", written by the
+    """Where an engine generator puts the request's logprobs lines ("LP <id> <logprob> [id:logprob ...]", written by the
     engine BEFORE the token's own line): the list openai_chunks hung on the request, or None when it did not ask."""
     sink = (sampling or {}).get("strata_logprobs")
     return sink.append if isinstance(sink, list) else None
