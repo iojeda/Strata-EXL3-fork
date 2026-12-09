@@ -5203,8 +5203,11 @@ def structured_chunks(chunks, validator):
         delta = {"content": content}
         if choice["message"].get("reasoning_content"):
             delta["reasoning_content"] = choice["message"]["reasoning_content"]
-        yield {**buffered[0], "choices": [{"index": 0, "delta": delta, "finish_reason": None}]}
-        yield buffered[-1]
+        one = {"index": 0, "delta": delta, "finish_reason": None}
+        if choice.get("logprobs"):
+            one["logprobs"] = choice["logprobs"]   # logprobs: the buffered chunks' own, merged
+        yield {**buffered[0], "choices": [one]}
+        yield {**buffered[-1], "choices": [{k: v for k, v in buffered[-1]["choices"][0].items() if k != "logprobs"}]}
     finally:
         chunks.close()
 
